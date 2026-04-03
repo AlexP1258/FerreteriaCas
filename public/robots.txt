@@ -1,0 +1,12 @@
+# robots.txt — Maderería y Ferretería Castillejos
+# https://castillejos.netlify.app
+
+User-agent: *
+Allow: /
+
+# Bloquear el panel de administración a los crawlers
+Disallow: /admin
+Disallow: /admin/
+
+# Sitemap
+Sitemap: https://castillejos.netlify.app/sitemap.xml
