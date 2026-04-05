@@ -7,7 +7,8 @@ import ProductForm from './ProductForm'
 import CampaignForm from './CampaignForm'
 import {
   FiPlus, FiEdit2, FiTrash2, FiLogOut, FiPackage,
-  FiAlertCircle, FiRefreshCw, FiCheckCircle, FiTag, FiClock, FiActivity
+  FiAlertCircle, FiRefreshCw, FiCheckCircle, FiTag, FiClock, FiActivity,
+  FiChevronLeft, FiChevronRight
 } from 'react-icons/fi'
 
 // ─── AdminDashboard ───────────────────────────────────────────────
@@ -18,6 +19,11 @@ export default function AdminDashboard() {
   const [campaigns,    setCampaigns]    = useState([])
   const [loading,      setLoading]      = useState(true)
   const [error,        setError]        = useState(null)
+  
+  // Paginación
+  const ITEMS_PER_PAGE = 15
+  const [currentPage,    setCurrentPage]    = useState(1)
+  const [totalCount,     setTotalCount]     = useState(0)
   
   // Product state
   const [formMode,     setFormMode]     = useState(null)   // 'create' | 'edit' | null
@@ -48,15 +54,25 @@ export default function AdminDashboard() {
     runCleanup()
   }, [])
 
-  const fetchProducts = async () => {
+  const fetchProducts = async (page = 1) => {
     setLoading(true)
     setError(null)
-    const { data, error: err } = await supabase
+    
+    const from = (page - 1) * ITEMS_PER_PAGE
+    const to = from + ITEMS_PER_PAGE - 1
+
+    const { data, error: err, count } = await supabase
       .from('products')
-      .select('*')
+      .select('*', { count: 'exact' })
       .order('created_at', { ascending: false })
+      .range(from, to)
+
     if (err) setError(err.message)
-    else setProducts(data ?? [])
+    else {
+      setProducts(data ?? [])
+      setTotalCount(count || 0)
+      setCurrentPage(page)
+    }
     setLoading(false)
   }
 
@@ -73,7 +89,7 @@ export default function AdminDashboard() {
   }
 
   useEffect(() => { 
-    if (activeTab === 'products') fetchProducts() 
+    if (activeTab === 'products') fetchProducts(1) 
     else fetchCampaigns()
   }, [activeTab])
 
@@ -85,7 +101,9 @@ export default function AdminDashboard() {
       showToast('Error al eliminar el producto.', 'error')
     } else {
       showToast(`"${deleteTarget.name}" eliminado correctamente.`)
-      await fetchProducts()
+      // Si eliminamos el último elemento de la página, retroceder una página
+      const newPage = (products.length === 1 && currentPage > 1) ? currentPage - 1 : currentPage
+      await fetchProducts(newPage)
     }
     setDeleteTarget(null)
     setDeleting(false)
@@ -116,7 +134,7 @@ export default function AdminDashboard() {
   const onSaved = async () => {
     closeForm()
     showToast(formMode === 'create' ? 'Producto creado exitosamente.' : 'Producto actualizado.')
-    await fetchProducts()
+    await fetchProducts(formMode === 'create' ? 1 : currentPage)
   }
 
   const onCampaignSaved = async () => {
@@ -186,7 +204,9 @@ export default function AdminDashboard() {
             <div className="flex items-center justify-between mb-8">
               <div>
                 <h2 className="text-2xl font-display font-medium text-wood-950">Catálogo de Productos</h2>
-                <p className="text-sand-500 text-sm mt-1">{loading ? '...' : `${products.length} productos registrados`}</p>
+                <p className="text-sand-500 text-sm mt-1">
+                  {loading ? '...' : `${totalCount} productos registrados`}
+                </p>
               </div>
               <div className="flex gap-3">
                 <button
@@ -286,6 +306,59 @@ export default function AdminDashboard() {
                       ))}
                     </tbody>
                   </table>
+                </div>
+              )}
+
+              {/* Paginación */}
+              {!loading && products.length > 0 && Math.ceil(totalCount / ITEMS_PER_PAGE) > 1 && (
+                <div className="px-6 py-4 bg-sand-50 border-t border-sand-100 flex flex-col sm:flex-row items-center justify-between gap-4">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-sand-400">
+                    Mostrando {((currentPage - 1) * ITEMS_PER_PAGE) + 1} - {Math.min(currentPage * ITEMS_PER_PAGE, totalCount)} de {totalCount} productos
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => fetchProducts(currentPage - 1)}
+                      disabled={currentPage === 1 || loading}
+                      className="p-2 border border-sand-200 text-wood-400 hover:text-wood-950 hover:border-wood-950 disabled:opacity-30 disabled:hover:border-sand-200 transition-all"
+                    >
+                      <FiChevronLeft size={16} />
+                    </button>
+                    
+                    <div className="flex items-center gap-1">
+                      {[...Array(Math.ceil(totalCount / ITEMS_PER_PAGE))].map((_, i) => {
+                        const pageNum = i + 1
+                        const isCurrent = pageNum === currentPage
+                        // Mostrar solo páginas cercanas o extremos si hay muchas
+                        const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE)
+                        if (totalPages > 5 && pageNum !== 1 && pageNum !== totalPages && Math.abs(pageNum - currentPage) > 1) {
+                            if (Math.abs(pageNum - currentPage) === 2) return <span key={pageNum} className="px-1 text-sand-300">...</span>
+                            return null
+                        }
+
+                        return (
+                          <button
+                            key={pageNum}
+                            onClick={() => fetchProducts(pageNum)}
+                            className={`w-8 h-8 text-[10px] font-bold tracking-widest transition-all
+                              ${isCurrent 
+                                ? 'bg-wood-950 text-white' 
+                                : 'bg-white text-wood-400 border border-sand-100 hover:bg-sand-50 hover:text-wood-600'
+                              }`}
+                          >
+                            {pageNum}
+                          </button>
+                        )
+                      })}
+                    </div>
+
+                    <button
+                      onClick={() => fetchProducts(currentPage + 1)}
+                      disabled={currentPage === Math.ceil(totalCount / ITEMS_PER_PAGE) || loading}
+                      className="p-2 border border-sand-200 text-wood-400 hover:text-wood-950 hover:border-wood-950 disabled:opacity-30 disabled:hover:border-sand-200 transition-all"
+                    >
+                      <FiChevronRight size={16} />
+                    </button>
+                  </div>
                 </div>
               )}
             </div>

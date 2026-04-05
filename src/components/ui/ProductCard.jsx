@@ -48,7 +48,7 @@ export default function ProductCard({ product }) {
           <CloudinaryImage
             publicId={product.cloudinary_id}
             alt={product.name}
-            className="product-image grayscale-[30%] group-hover:grayscale-0 group-hover:scale-110 transition-all duration-1000"
+            className="product-image group-hover:scale-110 transition-all duration-1000"
             width={600}
             height={600}
             priority={false}

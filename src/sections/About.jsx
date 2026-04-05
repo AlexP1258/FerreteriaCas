@@ -57,7 +57,7 @@ export default function About() {
               <img
                 src={aboutImage}
                 alt="Selección de maderas premium"
-                className="w-full h-full object-cover grayscale-[30%] group-hover:grayscale-0 transition-all duration-1000 scale-105 group-hover:scale-100"
+                className="w-full h-full object-cover transition-all duration-1000 scale-105 group-hover:scale-100"
                 loading="lazy"
               />
               <div className="absolute inset-0 bg-wood-900/10 group-hover:bg-transparent transition-all duration-700" />

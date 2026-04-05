@@ -27,7 +27,7 @@ export default function CartItem({ item }) {
             src={imageUrl} 
             alt={item.name} 
             onError={() => setImgError(true)}
-            className="w-full h-full object-cover grayscale-[20%] group-hover:grayscale-0 transition-all duration-500" 
+            className="w-full h-full object-cover group-hover:scale-105 transition-all duration-500" 
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center bg-wood-50 text-wood-300 font-display font-bold">

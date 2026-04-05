@@ -33,7 +33,7 @@ export default function BannerProductCard({ product }) {
         <img 
           src={imageUrl} 
           alt={product.name}
-          className="w-full h-full object-cover grayscale group-hover:grayscale-0 group-hover:scale-105 transition-all duration-700"
+          className="w-full h-full object-cover group-hover:scale-105 transition-all duration-700"
         />
         <div className={`absolute top-0 left-0 ${getBadgeColor(product.discount_type)} text-white text-[10px] font-black px-3 py-1.5 uppercase tracking-widest`}>
           {getDiscountBadge(product)}
